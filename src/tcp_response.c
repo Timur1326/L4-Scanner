@@ -6,46 +6,56 @@
 #include <netinet/tcp.h>
 #include <time.h>
 #include <arpa/inet.h>
-#include <stdio.h>            // printf, fprintf, stderr...
-#include <stdlib.h>           // malloc, free, exit...
-#include <string.h>           // strdup, strcmp, memset...
-#include <unistd.h>           // close, etc.
-#include <time.h>             // clock_gettime, CLOCK_MONOTONIC
-#include <sys/types.h>        // u_char, u_short, u_int, etc. (BSD-typedef'ы)
-#include <sys/socket.h>       // socket, AF_INET, AF_INET6
-#include <netinet/in.h>       // struct sockaddr_in, htons, in_port_t
-#include <netinet/ip.h>       // struct ip
-#include <netinet/tcp.h>      // struct tcphdr
-#include <arpa/inet.h>        // inet_ntoa, inet_pton, htonl, ntohs, etc.
-#include <netdb.h>            // getaddrinfo, freeaddrinfo, struct addrinfo
-#include <pcap/pcap.h>        // сам pcap.h
-#include <libnet.h>           // если используете libnet
+#include <stdio.h>            
+#include <stdlib.h>           
+#include <string.h>           
+#include <unistd.h>           
+#include <time.h>             
+#include <sys/types.h>        
+#include <sys/socket.h>       
+#include <netinet/in.h>      
+#include <netinet/ip.h>       
+#include <netinet/tcp.h>      
+#include <arpa/inet.h>        
+#include <netdb.h>            
+#include <pcap/pcap.h>        
+#include <libnet.h>           
+#include <stdbool.h>  
 
 
 #define ETHERNET_HEADER_LEN 14 
 
-pcap_t *init_capture(const char *interface, int timeout_ms) {
 
+pcap_t *init_capture(const char *interface, int timeout_ms, bool use_nonblock) {
     char errbuf[PCAP_ERRBUF_SIZE];
     pcap_t *handle = pcap_open_live(interface, BUFSIZ, 1, timeout_ms, errbuf);
-    if (handle == NULL) {
-        fprintf(stderr, " Cannot open the device %s: %s\n", interface, errbuf);
-        return NULL;
+    if (!handle) {
+        fprintf(stderr, "pcap_open_live error: %s\n", errbuf);
+        exit(1);
     }
-    
+
+    if (use_nonblock) {
+        if (pcap_setnonblock(handle, 1, errbuf) == -1) {
+            fprintf(stderr, "Error pcap_setnonblock: %s\n", errbuf);
+            pcap_close(handle);
+            exit(1);
+        }
+    }
     struct bpf_program fp;
     const char *filter_exp = "icmp or (tcp and dst port 54321)";
     if (pcap_compile(handle, &fp, filter_exp, 0, PCAP_NETMASK_UNKNOWN) == -1) {
-        fprintf(stderr, " Filter compilation error \"%s\": %s\n", filter_exp, pcap_geterr(handle));
+        fprintf(stderr, "Error compile: %s\n", pcap_geterr(handle));
         pcap_close(handle);
-        return NULL;
+        exit(1);
     }
+
     if (pcap_setfilter(handle, &fp) == -1) {
-        fprintf(stderr, " Unable to install the filter \"%s\": %s\n", filter_exp, pcap_geterr(handle));
+        fprintf(stderr, "Error load filter: %s\n", pcap_geterr(handle));
         pcap_freecode(&fp);
         pcap_close(handle);
-        return NULL;
+        exit(1);
     }
+
     pcap_freecode(&fp);
     return handle;
 }
@@ -71,12 +81,10 @@ void process_response(pcap_t *handle, const char *target_ip, int target_port, in
             if (strcmp(target_ip, inet_ntoa(ip_hdr->ip_src)) == 0 &&
                 ntohs(tcp_hdr->th_sport) == target_port) {
                 if ((tcp_hdr->th_flags & (TH_SYN | TH_ACK)) == (TH_SYN | TH_ACK)) {
-                    printf("%s %d tcp open\n", target_ip, target_port); // recived SYN+ACK
+                    printf("%s %d tcp open\n", target_ip, target_port); 
                 } else if (tcp_hdr->th_flags & TH_RST) {
-                    printf("%s %d tcp closed\n", target_ip,target_port); // recived RST
-                } else {
-                    printf("%s %d tcp: Unexpected response (flags: 0x%x)\n", target_ip,target_port, tcp_hdr->th_flags);
-                }
+                    printf("%s %d tcp closed\n", target_ip,target_port); 
+                } 
                 found = 1;
                 break;
             }
@@ -89,8 +97,6 @@ void process_response(pcap_t *handle, const char *target_ip, int target_port, in
         }
     }
     if (!found) {
-        // printf("Port %d/tcp: filtered\n", target_port); // no response
         printf("%s %d tcp filtered\n", target_ip, target_port); 
-
     }
 }

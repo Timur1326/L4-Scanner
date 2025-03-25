@@ -13,22 +13,7 @@
 #include "udp_send.h"
 #include "udp_response.h"
 #include "main.h"
-
-
-// #include <stdio.h>            // printf, fprintf, stderr...
-// #include <stdlib.h>           // malloc, free, exit...
-// #include <string.h>           // strdup, strcmp, memset...
-// #include <unistd.h>           // close, etc.
-// #include <time.h>             // clock_gettime, CLOCK_MONOTONIC
-// #include <sys/types.h>        // u_char, u_short, u_int, etc. (BSD-typedef'ы)
-// #include <sys/socket.h>       // socket, AF_INET, AF_INET6
-// #include <netinet/in.h>       // struct sockaddr_in, htons, in_port_t
-// #include <netinet/ip.h>       // struct ip
-// #include <netinet/tcp.h>      // struct tcphdr
-// #include <arpa/inet.h>        // inet_ntoa, inet_pton, htonl, ntohs, etc.
-// #include <netdb.h>            // getaddrinfo, freeaddrinfo, struct addrinfo
-// #include <pcap/pcap.h>        // сам pcap.h
-// #include <libnet.h>           // если используете libnet
+#include <stdbool.h>
 
 
 void print_help() {
@@ -147,7 +132,7 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
                     arguments->interface = optarg;
                     arguments->interface_ip = get_interface_ip(arguments->interface);
                     if (arguments->interface_ip) {
-                        printf(" Selected interface: %s (IP: %s)\n", arguments->interface, arguments->interface_ip);
+                        // printf(" Selected interface: %s (IP: %s)\n", arguments->interface, arguments->interface_ip);
                     } else {
                         fprintf(stderr, "Error:  IP for interface %s\n", arguments->interface);
                         exit(1);
@@ -159,7 +144,6 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
                 if (arguments->timeout <= 0) {
                     exit(1);
                 }
-                // printf("Timeout: %d\n", arguments->timeout);
                 break;
             case 'u':
                 if (pu_flag) {
@@ -167,9 +151,7 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
                     exit(1);
                 }
                 udp_flag = 1;
-                // arguments->udp_ports = optarg;
                 udp_ports_str = optarg;
-                // printf("UDP ports: %s\n", arguments->udp_ports);
                 break;
             case 'U':  // --pu
                 if (udp_flag) {
@@ -177,9 +159,7 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
                     exit(1);
                 }
                 pu_flag = 1;
-                // arguments->udp_ports = optarg;
                 udp_ports_str = optarg;
-                // printf("UDP ports: %s\n", arguments->udp_ports);
                 break;
             case 't':
                 if (pt_flag) {
@@ -187,9 +167,7 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
                     exit(1);
                 }
                 tcp_flag = 1;
-                // arguments->tcp_ports = optarg;
                 tcp_ports_str = optarg;
-                // printf("TCP ports: %s\n", arguments->tcp_ports);
                 break;
             case 'T':  // --pt
                 if (tcp_flag) {
@@ -197,9 +175,7 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
                     exit(1);
                 }
                 pt_flag = 1;
-                // arguments->tcp_ports = optarg;
                 tcp_ports_str = optarg;
-                // printf("TCP ports: %s\n", arguments->tcp_ports);
                 break;
             case '?': 
                 fprintf(stderr, "Error: unknown argument %s\n", argv[optind - 1]);
@@ -211,7 +187,6 @@ void parse_arg(int argc, char *argv[], arg_t *arguments) {
         int identical = strcmp(arguments->target_ip,"localhost");
         if (identical == 0) {
             arguments->target_ip = "127.0.0.1";
-            // printf("Target IP: %s\n", arguments->target_ip);
         }
     } else {
         exit(1);
@@ -236,21 +211,12 @@ char *resolve_host(const char *host) {
     static char ipstr[INET6_ADDRSTRLEN];
 
     struct in_addr addr4;
-    struct in6_addr addr6;
 
     if (inet_pton(AF_INET, host, &addr4) == 1) {
-        printf("IPv4\n");
         inet_ntop(AF_INET, &addr4, ipstr, sizeof(ipstr));
         return ipstr;
     }
-    
-    if (inet_pton(AF_INET6, host, &addr6) == 1) {
-        printf("IPv6\n");
-        inet_ntop(AF_INET6, &addr6, ipstr, sizeof(ipstr));
-        printf("IP: %s\n", ipstr);
-        return ipstr;
-    }
-    
+
     struct addrinfo hints, *res, *p;
     int status;
     
@@ -268,11 +234,7 @@ char *resolve_host(const char *host) {
             struct sockaddr_in *ipv4 = (struct sockaddr_in *)p->ai_addr;
             inet_ntop(AF_INET, &(ipv4->sin_addr), ipstr, sizeof(ipstr));
             break;
-        } else if (p->ai_family == AF_INET6) { // IPv6
-            struct sockaddr_in6 *ipv6 = (struct sockaddr_in6 *)p->ai_addr;
-            inet_ntop(AF_INET6, &(ipv6->sin6_addr), ipstr, sizeof(ipstr));
-            break;
-        }
+        } 
     }
     
     freeaddrinfo(res);
@@ -286,41 +248,50 @@ char *resolve_host(const char *host) {
 int main(int argc, char *argv[]) {
 
     arg_t arguments;
-    arguments.timeout = 1000;
+    arguments.timeout = 5000;
     parse_arg(argc, argv, &arguments);
     
 
-    pcap_t *handle = init_capture(arguments.interface, arguments.timeout);
-    if (handle == NULL) {
-        fprintf(stderr, "Error of init handle\n");
-        exit(1);
+    pcap_t *tcp_handle = NULL;
+    pcap_t *udp_handle = NULL;
+
+    if (arguments.tcp_ports.count > 0) {
+        tcp_handle = init_capture(arguments.interface, arguments.timeout, false); 
+        if (!tcp_handle) {
+            fprintf(stderr, "Error init tcp handler\n");
+            exit(1);
+        }
+    }
+
+    if (arguments.udp_ports.count > 0) {
+        udp_handle = init_capture(arguments.interface, arguments.timeout, false); 
+        if (!udp_handle) {
+            fprintf(stderr, "Error init udp handler\n");
+            exit(1);
+        }
     }
 
     arguments.target_ip = resolve_host(arguments.target_ip);
 
-
-
     if (arguments.tcp_ports.count > 0) {
-        // printf("TCP Ports (%d): ", arguments.tcp_ports.count);
         for (int i = 0; i < arguments.tcp_ports.count; i++) {
-            // printf("%d ", arguments.tcp_ports.ports[i].number);
             send_syn(arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.interface);
-            process_response(handle, arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.timeout);
+            process_response(tcp_handle, arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.timeout);
         }
+        pcap_close(tcp_handle);
     }
     if (arguments.udp_ports.count > 0) {
-        // printf("UDP Ports (%d): ", arguments.udp_ports.count);
         for (int i = 0; i < arguments.udp_ports.count; i++) {
-            printf("%d ", arguments.udp_ports.ports[i].number);
             send_udp(arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.interface);
-            process_udp_response(handle, arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.timeout);
+            process_udp_response(udp_handle, arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.timeout);
+
         }
+        for (int i = 0; i < arguments.udp_ports.count; i++) {
+        }
+        pcap_close(udp_handle);
     }
 
-
- 
-    pcap_close(handle);
-
+    
 
     free(arguments.tcp_ports.ports);
     free(arguments.udp_ports.ports);

@@ -6,10 +6,26 @@
 #include <netinet/tcp.h>
 #include <time.h>
 #include <arpa/inet.h>
+#include <stdio.h>            // printf, fprintf, stderr...
+#include <stdlib.h>           // malloc, free, exit...
+#include <string.h>           // strdup, strcmp, memset...
+#include <unistd.h>           // close, etc.
+#include <time.h>             // clock_gettime, CLOCK_MONOTONIC
+#include <sys/types.h>        // u_char, u_short, u_int, etc. (BSD-typedef'ы)
+#include <sys/socket.h>       // socket, AF_INET, AF_INET6
+#include <netinet/in.h>       // struct sockaddr_in, htons, in_port_t
+#include <netinet/ip.h>       // struct ip
+#include <netinet/tcp.h>      // struct tcphdr
+#include <arpa/inet.h>        // inet_ntoa, inet_pton, htonl, ntohs, etc.
+#include <netdb.h>            // getaddrinfo, freeaddrinfo, struct addrinfo
+#include <pcap/pcap.h>        // сам pcap.h
+#include <libnet.h>           // если используете libnet
+
 
 #define ETHERNET_HEADER_LEN 14 
 
 pcap_t *init_capture(const char *interface, int timeout_ms) {
+
     char errbuf[PCAP_ERRBUF_SIZE];
     pcap_t *handle = pcap_open_live(interface, BUFSIZ, 1, timeout_ms, errbuf);
     if (handle == NULL) {
@@ -18,7 +34,7 @@ pcap_t *init_capture(const char *interface, int timeout_ms) {
     }
     
     struct bpf_program fp;
-    const char *filter_exp = "tcp and dst port 54321";
+    const char *filter_exp = "icmp or (tcp and dst port 54321)";
     if (pcap_compile(handle, &fp, filter_exp, 0, PCAP_NETMASK_UNKNOWN) == -1) {
         fprintf(stderr, " Filter compilation error \"%s\": %s\n", filter_exp, pcap_geterr(handle));
         pcap_close(handle);

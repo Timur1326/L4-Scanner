@@ -11,7 +11,6 @@ void send_udp(const char *target_ip, int target_port, const char *iface) {
         fprintf(stderr, "Ошибка инициализации libnet: %s\n", errbuf);
         return;
     }
-
     uint32_t src_ip = libnet_get_ipaddr4(l);
     uint32_t dst_ip = libnet_name2addr4(l, target_ip, LIBNET_DONT_RESOLVE);
     if (dst_ip == (uint32_t)-1) {

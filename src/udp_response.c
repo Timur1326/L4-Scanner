@@ -22,9 +22,12 @@ void process_udp_response(pcap_t *handle,const char *target_ip, int target_port,
 
 
     while (1) {
+
         res = pcap_next_ex(handle, &header, &packet);
+
         if (res == 1) { 
             int linktype = pcap_datalink(handle);
+
             int offset = (linktype == DLT_EN10MB) ? ETHERNET_HEADER_LEN : 4;
             struct ip *ip_hdr = (struct ip*)(packet + offset);
             int ip_hdr_len = ip_hdr->ip_hl * 4;
@@ -36,7 +39,7 @@ void process_udp_response(pcap_t *handle,const char *target_ip, int target_port,
                     struct ip *orig_ip = (struct ip*)(packet + offset + ip_hdr_len + sizeof(struct icmp));
                     int orig_ip_hdr_len = orig_ip->ip_hl * 4;
                     struct udphdr *orig_udp = (struct udphdr*)(packet + offset + ip_hdr_len + sizeof(struct icmp) + orig_ip_hdr_len);
-
+                    
                     if (ntohs(orig_udp->uh_dport) == target_port) {
                         printf("UDP порт %d: ЗАКРЫТ (получен ICMP порт недоступен)\n", target_port);
                         found = 1;
@@ -45,7 +48,6 @@ void process_udp_response(pcap_t *handle,const char *target_ip, int target_port,
                 }
             }
         }
-
         clock_gettime(CLOCK_MONOTONIC, &current);
         int elapsed_ms = (current.tv_sec - start.tv_sec) * 1000 +
                          (current.tv_nsec - start.tv_nsec) / 1000000;

@@ -68,7 +68,8 @@ void send_syn(const char *target_ip, int port, const char *interface) {
             0, src_ip, dst_ip, 
             NULL, 0, l, 0
         );
-    } else {
+    } 
+    else {
         // IPv6-ветка
         l = libnet_init(LIBNET_RAW6, interface, errbuf);
         if (l == NULL) {
@@ -124,6 +125,7 @@ void send_syn(const char *target_ip, int port, const char *interface) {
 
     if (libnet_write(l) == -1) {
         fprintf(stderr, "Error sending packet: %s\n", libnet_geterror(l));
+        exit(1);
     } else {
         // printf("SYN packet sent to %s:%d via %s\n", target_ip, port, interface);
     }

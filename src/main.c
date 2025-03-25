@@ -1,4 +1,4 @@
-#include "main.h"
+#include <sys/types.h> 
 #include <ifaddrs.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -12,6 +12,24 @@
 #include <netdb.h>
 #include "udp_send.h"
 #include "udp_response.h"
+#include "main.h"
+
+
+// #include <stdio.h>            // printf, fprintf, stderr...
+// #include <stdlib.h>           // malloc, free, exit...
+// #include <string.h>           // strdup, strcmp, memset...
+// #include <unistd.h>           // close, etc.
+// #include <time.h>             // clock_gettime, CLOCK_MONOTONIC
+// #include <sys/types.h>        // u_char, u_short, u_int, etc. (BSD-typedef'ы)
+// #include <sys/socket.h>       // socket, AF_INET, AF_INET6
+// #include <netinet/in.h>       // struct sockaddr_in, htons, in_port_t
+// #include <netinet/ip.h>       // struct ip
+// #include <netinet/tcp.h>      // struct tcphdr
+// #include <arpa/inet.h>        // inet_ntoa, inet_pton, htonl, ntohs, etc.
+// #include <netdb.h>            // getaddrinfo, freeaddrinfo, struct addrinfo
+// #include <pcap/pcap.h>        // сам pcap.h
+// #include <libnet.h>           // если используете libnet
+
 
 void print_help() {
     printf("Usage: ./ipk-l4-scan [-i interface | --interface interface] [--pu port-ranges | --pt port-ranges | -u port-ranges | -t port-ranges] {-w timeout} [domain-name | ip-address]\n");
@@ -293,7 +311,7 @@ int main(int argc, char *argv[]) {
     if (arguments.udp_ports.count > 0) {
         // printf("UDP Ports (%d): ", arguments.udp_ports.count);
         for (int i = 0; i < arguments.udp_ports.count; i++) {
-            // printf("%d ", arguments.udp_ports.ports[i].number);
+            printf("%d ", arguments.udp_ports.ports[i].number);
             send_udp(arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.interface);
             process_udp_response(handle, arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.timeout);
         }

@@ -1,9 +1,16 @@
 #include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <getopt.h>
-#include <stdio.h>
 #include <stdbool.h>
+#include <getopt.h>
+#include <string.h>
+#include <ifaddrs.h>
+
+#include "udp_send.h"
+#include "udp_response.h"
+#include "tcp_send.h"
+#include "tcp_response.h"
+#include "pcap_init.h"
+
+
 
 typedef enum {
     PROTOCOL_TCP,
@@ -22,7 +29,6 @@ typedef struct {
     int count;          
 } port_list_t;
 
-
 typedef struct {
     char *interface;
     char *interface_ip;
@@ -33,11 +39,4 @@ typedef struct {
 } arg_t;
 
 
-struct option long_options[] = {
-    {"interface", optional_argument, NULL, 'i'},
-    {"wait", required_argument, NULL, 'w'},
-    {"pu", required_argument, NULL, 'U'},  
-    {"pt", required_argument, NULL, 'T'},  
-    {NULL, 0, NULL, 0}
-} ;
 

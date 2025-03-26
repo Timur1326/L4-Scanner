@@ -1,12 +1,14 @@
 #ifndef TCP_RESPONSE_H
 #define TCP_RESPONSE_H
 
+#include <time.h>
+#include <string.h>   
 #include <pcap.h>
-#include <stdbool.h>
+#include <netinet/ip.h>
+#include <netinet/tcp.h>
 
+#define ETHERNET_HEADER_LEN 14 
 
-pcap_t *init_capture(const char *interface, int timeout_ms, bool use_nonblock);
-
-void process_response(pcap_t *handle, const char *target_ip, int target_port, int timeout_ms);
+void tcp_response(pcap_t *handle, const char *target_ip, int target_port, int timeout_ms);
 
 #endif 

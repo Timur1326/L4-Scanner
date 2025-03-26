@@ -1,20 +1,13 @@
-#include <sys/types.h> 
-#include <ifaddrs.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include "tcp_send.h"
-#include "tcp_response.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <arpa/inet.h>
-#include <netdb.h>
-#include "udp_send.h"
-#include "udp_response.h"
 #include "main.h"
-#include <stdbool.h>
 
+
+struct option long_options[] = {
+    {"interface", optional_argument, NULL, 'i'},
+    {"wait", required_argument, NULL, 'w'},
+    {"pu", required_argument, NULL, 'U'},  
+    {"pt", required_argument, NULL, 'T'},  
+    {NULL, 0, NULL, 0}
+} ;
 
 void print_help() {
     printf("Usage: ./ipk-l4-scan [-i interface | --interface interface] [--pu port-ranges | --pt port-ranges | -u port-ranges | -t port-ranges] {-w timeout} [domain-name | ip-address]\n");
@@ -100,7 +93,6 @@ void parse_port_list(const char *ports_str, port_list_t *plist, protocol_t defau
     }
     free(copy);
 }
-
 
 void parse_arg(int argc, char *argv[], arg_t *arguments) {
 
@@ -225,8 +217,8 @@ char *resolve_host(const char *host) {
     hints.ai_socktype = SOCK_STREAM; 
     
     if ((status = getaddrinfo(host, NULL, &hints, &res)) != 0) {
-        fprintf(stderr, "Error getaddrinfo: %s\n", gai_strerror(status));
-        return NULL;
+        fprintf(stderr, "Error getaddrinfo\n");
+        exit(1);
     }
     
     for(p = res; p != NULL; p = p->ai_next) {
@@ -243,20 +235,17 @@ char *resolve_host(const char *host) {
 
 
 
-
-
 int main(int argc, char *argv[]) {
 
     arg_t arguments;
     arguments.timeout = 5000;
     parse_arg(argc, argv, &arguments);
     
-
     pcap_t *tcp_handle = NULL;
     pcap_t *udp_handle = NULL;
 
     if (arguments.tcp_ports.count > 0) {
-        tcp_handle = init_capture(arguments.interface, arguments.timeout, false); 
+        tcp_handle = init_capture(arguments.interface, false); 
         if (!tcp_handle) {
             fprintf(stderr, "Error init tcp handler\n");
             exit(1);
@@ -264,11 +253,12 @@ int main(int argc, char *argv[]) {
     }
 
     if (arguments.udp_ports.count > 0) {
-        udp_handle = init_capture(arguments.interface, arguments.timeout, false); 
+        udp_handle = init_capture(arguments.interface, true); 
         if (!udp_handle) {
-            fprintf(stderr, "Error init udp handler\n");
+            fprintf(stderr, "Error init tcp handler\n");
             exit(1);
         }
+
     }
 
     arguments.target_ip = resolve_host(arguments.target_ip);
@@ -276,22 +266,17 @@ int main(int argc, char *argv[]) {
     if (arguments.tcp_ports.count > 0) {
         for (int i = 0; i < arguments.tcp_ports.count; i++) {
             send_syn(arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.interface);
-            process_response(tcp_handle, arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.timeout);
+            tcp_response(tcp_handle, arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.timeout);
         }
         pcap_close(tcp_handle);
     }
     if (arguments.udp_ports.count > 0) {
         for (int i = 0; i < arguments.udp_ports.count; i++) {
             send_udp(arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.interface);
-            process_udp_response(udp_handle, arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.timeout);
-
-        }
-        for (int i = 0; i < arguments.udp_ports.count; i++) {
+            udp_response(udp_handle, arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.timeout);
         }
         pcap_close(udp_handle);
     }
-
-    
 
     free(arguments.tcp_ports.ports);
     free(arguments.udp_ports.ports);

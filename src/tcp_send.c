@@ -1,12 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <libnet.h>
-#include <arpa/inet.h>
-#include <netinet/in.h>
+#include "tcp_send.h"
 
-
-void send_syn(const char *target_ip, int port, const char *interface) {
+void send_syn(char *target_ip, int port, const char *interface) {
     libnet_t *l = NULL;
     char errbuf[LIBNET_ERRBUF_SIZE];
 

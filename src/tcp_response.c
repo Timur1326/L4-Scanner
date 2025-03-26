@@ -1,66 +1,7 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <pcap.h>
-#include <string.h>
-#include <netinet/ip.h>
-#include <netinet/tcp.h>
-#include <time.h>
-#include <arpa/inet.h>
-#include <stdio.h>            
-#include <stdlib.h>           
-#include <string.h>           
-#include <unistd.h>           
-#include <time.h>             
-#include <sys/types.h>        
-#include <sys/socket.h>       
-#include <netinet/in.h>      
-#include <netinet/ip.h>       
-#include <netinet/tcp.h>      
-#include <arpa/inet.h>        
-#include <netdb.h>            
-#include <pcap/pcap.h>        
-#include <libnet.h>           
-#include <stdbool.h>  
+#include "tcp_response.h"        
 
 
-#define ETHERNET_HEADER_LEN 14 
-
-
-pcap_t *init_capture(const char *interface, int timeout_ms, bool use_nonblock) {
-    char errbuf[PCAP_ERRBUF_SIZE];
-    pcap_t *handle = pcap_open_live(interface, BUFSIZ, 1, timeout_ms, errbuf);
-    if (!handle) {
-        fprintf(stderr, "pcap_open_live error: %s\n", errbuf);
-        exit(1);
-    }
-
-    if (use_nonblock) {
-        if (pcap_setnonblock(handle, 1, errbuf) == -1) {
-            fprintf(stderr, "Error pcap_setnonblock: %s\n", errbuf);
-            pcap_close(handle);
-            exit(1);
-        }
-    }
-    struct bpf_program fp;
-    const char *filter_exp = "icmp or (tcp and dst port 54321)";
-    if (pcap_compile(handle, &fp, filter_exp, 0, PCAP_NETMASK_UNKNOWN) == -1) {
-        fprintf(stderr, "Error compile: %s\n", pcap_geterr(handle));
-        pcap_close(handle);
-        exit(1);
-    }
-
-    if (pcap_setfilter(handle, &fp) == -1) {
-        fprintf(stderr, "Error load filter: %s\n", pcap_geterr(handle));
-        pcap_freecode(&fp);
-        pcap_close(handle);
-        exit(1);
-    }
-
-    pcap_freecode(&fp);
-    return handle;
-}
-
-void process_response(pcap_t *handle, const char *target_ip, int target_port, int timeout_ms) {
+void tcp_response(pcap_t *handle, const char *target_ip, int target_port, int timeout_ms) {
     struct pcap_pkthdr *header;
     const u_char *packet;
     int res;
@@ -70,7 +11,9 @@ void process_response(pcap_t *handle, const char *target_ip, int target_port, in
     clock_gettime(CLOCK_MONOTONIC, &start);
 
     while (1) {
+
         res = pcap_next_ex(handle, &header, &packet);
+
         if (res == 1) { 
             int linktype = pcap_datalink(handle);
             int offset = (linktype == DLT_EN10MB) ? ETHERNET_HEADER_LEN : 4;

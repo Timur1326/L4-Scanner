@@ -1,8 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <libnet.h>
+#include "udp_send.h"
 
-void send_udp(const char *target_ip, int target_port, const char *iface) {
+void send_udp(char *target_ip, int target_port, const char *iface) {
     libnet_t *l;
     char errbuf[LIBNET_ERRBUF_SIZE];
 

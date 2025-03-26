@@ -1,4 +1,17 @@
+#include <stdlib.h>
+#include <stdbool.h>
+#include <getopt.h>
+#include <string.h>
+#include <ifaddrs.h>
+
 #include "main.h"
+#include "udp_send.h"
+#include "udp_response.h"
+#include "tcp_send.h"
+#include "tcp_response.h"
+#include "pcap_init.h"
+
+
 
 
 // Struсture for storing arguments and options

@@ -1,13 +1,16 @@
-#include "pcap_init.h"
+
+#include <stdlib.h>
+#include <pcap.h>
+#include <stdbool.h>
 
 /**
  * @brief Function for initializing capture handle with given interface and filter
  * 
  * @param interface 
- * @param use_nonblock 
+ * @param filter_select
  * @return pcap_t* 
  */
-pcap_t *init_capture(const char *interface, bool use_nonblock) {
+pcap_t *init_capture(const char *interface, bool filter_select) {
     char errbuf[PCAP_ERRBUF_SIZE];
     
     // Open live capture handle with given interface and 1000 ms timeout
@@ -21,7 +24,7 @@ pcap_t *init_capture(const char *interface, bool use_nonblock) {
     const char *filter_exp;
 
     // Set filter expression based on protocol    
-    if (use_nonblock) {
+    if (filter_select) {
         filter_exp = "icmp";
     } else {
         filter_exp = "tcp and dst port 54321";

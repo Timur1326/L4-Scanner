@@ -1,4 +1,12 @@
-#include "tcp_response.h"        
+#include <time.h>
+#include <string.h>   
+#include <pcap.h>
+#include <netinet/ip.h>
+#include <netinet/tcp.h>       
+
+
+// Ethernet header length
+#define ETHERNET_HEADER_LEN 14 
 
 /**
  * @brief Function for waiting for TCP response and printing the result of the tcp scan

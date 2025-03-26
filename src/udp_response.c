@@ -1,5 +1,12 @@
-#include "udp_response.h"
+#include <netinet/udp.h>
+#include <netinet/ip_icmp.h>
+#include <stdio.h>
+#include <pcap.h>
 
+
+
+// Ethernet header length
+#define ETHERNET_HEADER_LEN 14
 
 /**
  * @brief Function for waiting for UDP response and printing the result of the udp scan

@@ -1,19 +1,6 @@
 #ifndef MAIN_H
 #define MAIN_H
 
-
-#include <stdlib.h>
-#include <stdbool.h>
-#include <getopt.h>
-#include <string.h>
-#include <ifaddrs.h>
-
-#include "udp_send.h"
-#include "udp_response.h"
-#include "tcp_send.h"
-#include "tcp_response.h"
-#include "pcap_init.h"
-
 // Protocol type
 typedef enum {
     PROTOCOL_TCP, 

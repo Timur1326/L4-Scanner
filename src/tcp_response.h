@@ -7,6 +7,7 @@
 #include <netinet/ip.h>
 #include <netinet/tcp.h>
 
+// Ethernet header length
 #define ETHERNET_HEADER_LEN 14 
 
 void tcp_response(pcap_t *handle, const char *target_ip, int target_port, int timeout_ms);

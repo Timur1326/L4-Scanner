@@ -3,6 +3,7 @@
 #include <getopt.h>
 #include <string.h>
 #include <ifaddrs.h>
+#include <signal.h>
 
 #include "main.h"
 #include "udp_send.h"
@@ -11,8 +12,13 @@
 #include "tcp_response.h"
 #include "pcap_init.h"
 
+volatile sig_atomic_t stop = 0;
 
 
+void handle_sight(int sig) {
+    (void)sig;
+    stop = 1;
+}
 
 // Struсture for storing arguments and options
 struct option long_options[] = {
@@ -309,6 +315,7 @@ char *resolve_host(const char *host) {
 
 
 int main(int argc, char *argv[]) {
+
     // Structure for storing arguments and options
     arg_t arguments;
     // Default timeout value
@@ -319,6 +326,8 @@ int main(int argc, char *argv[]) {
     // Handles for TCP and UDP
     pcap_t *tcp_handle = NULL;
     pcap_t *udp_handle = NULL;
+
+    signal(SIGINT, handle_sight);
 
     // Initialize handle for TCP 
     if (arguments.tcp_ports.count > 0) {
@@ -344,6 +353,7 @@ int main(int argc, char *argv[]) {
 
     if (arguments.tcp_ports.count > 0) {
         for (int i = 0; i < arguments.tcp_ports.count; i++) {
+            if (stop) break;
             // Send SYN packet 
             send_syn(arguments.target_ip, arguments.tcp_ports.ports[i].number, arguments.interface);
             // Wait for response
@@ -354,6 +364,7 @@ int main(int argc, char *argv[]) {
     }
     if (arguments.udp_ports.count > 0) {
         for (int i = 0; i < arguments.udp_ports.count; i++) {
+            if (stop) break;
             // Send UDP packet
             send_udp(arguments.target_ip, arguments.udp_ports.ports[i].number, arguments.interface);
             // Wait for response

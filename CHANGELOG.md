@@ -1,0 +1,1 @@
+The program does not support work with IPV6

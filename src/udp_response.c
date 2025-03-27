@@ -2,6 +2,7 @@
 #include <netinet/ip_icmp.h>
 #include <stdio.h>
 #include <pcap.h>
+#include "main.h"
 
 
 
@@ -40,16 +41,18 @@ void udp_response (pcap_t *handle, const char *target_ip, int target_port, int t
 
     // Wait for response or timeout
     int ret = select(fd + 1, &readfds, NULL, NULL, &timeout);
-    if (ret < 0) {
-        fprintf(stderr,"Error select");
-        return;
-    } else if (ret == 0) {
+    if (ret == 0) {
         printf("%s %d udp open\n", target_ip, target_port); //(timeout)
         return;
     }
 
     // Get next packet from handle 
     int res = pcap_next_ex(handle, &header, &packet);
+    if (stop) {
+        printf("\n");
+        return; 
+    }
+
     if (res == 1) {
         // Get IP and ICMP header 
         int linktype = pcap_datalink(handle);

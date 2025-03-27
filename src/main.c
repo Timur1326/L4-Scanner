@@ -318,6 +318,9 @@ int main(int argc, char *argv[]) {
 
     // Structure for storing arguments and options
     arg_t arguments;
+
+    signal(SIGINT, handle_sight);
+
     // Default timeout value
     arguments.timeout = 5000;
     // Parse arguments
@@ -326,8 +329,6 @@ int main(int argc, char *argv[]) {
     // Handles for TCP and UDP
     pcap_t *tcp_handle = NULL;
     pcap_t *udp_handle = NULL;
-
-    signal(SIGINT, handle_sight);
 
     // Initialize handle for TCP 
     if (arguments.tcp_ports.count > 0) {

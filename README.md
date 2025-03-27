@@ -1,7 +1,4 @@
 
-# Vysoké Učení Technické v Brně  
-## Fakulta Informačních Technologií  
-
 ---
 
 # Documentation for the IPK Project  
